@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Santa's Crazy Night</title>
+    <style>
+        /* CSS STYLES - Compact & Tidy */
+        body {
+            font-family: 'Comic Sans MS', 'Segoe UI', Tahoma, sans-serif;
+            background-color: #002f4b;
+            background-image: linear-gradient(to bottom, #002f4b, #dc4225);
+            color: #fff;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            touch-action: manipulation;
+        }
+
+        .container {
+            background-color: #ffffff;
+            color: #333;
+            padding: 15px; /* Reduced padding */
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            max-width: 700px; /* Slightly narrower */
+            width: 98%;
+            border: 5px solid #b3000c;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .logo {
+            display: block;
+            margin: 0 auto 5px auto;
+            max-width: 80px; /* Smaller logo */
+            height: auto;
+        }
+
+        /* HUD */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #eee;
+            padding: 8px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            margin: 0;
+            color: #b3000c;
+            font-size: 20px; /* Slightly smaller title */
+        }
+
+        .status-panel {
+            font-weight: bold;
+            color: #d35400;
+            font-size: 16px;
+        }
+
+        .progress-container {
+            width: 100%;
+            background-color: #ccc;
+            height: 10px; /* Thinner bar */
+            margin-top: 4px;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: #27ae60;
+            width: 100%;
+            transition: width 0.5s, background-color 0.5s;
+        }
+
+        /* STORY BOX - Tighter */
+        .story-box {
+            background-color: #f9f9f9;
+            border: 2px dashed #b3000c;
+            padding: 15px;
+            border-radius: 8px;
+            min-height: 120px; /* Much shorter min-height */
+            font-size: 19px; /* Reduced from 22px */
+            line-height: 1.4;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; /* Centers text vertically if short */
+        }
+
+        .highlight { color: #d35400; font-weight: bold; }
+        .danger { color: #c0392b; font-weight: bold; }
+        .safe { color: #27ae60; font-weight: bold; }
+
+        /* CHOICES - Tighter Grid */
+        .choices-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px; /* Less gap */
+        }
+
+        .choice-btn {
+            background-color: #b3000c;
+            color: white;
+            border: none;
+            padding: 12px 15px; /* Significantly reduced padding */
+            font-size: 18px;
+            text-align: left;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            box-shadow: 0 3px 0 #800000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .choice-btn:active {
+            transform: translateY(3px);
+            box-shadow: none;
+        }
+
+        .time-cost {
+            background: white;
+            color: #b3000c;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-left: 10px;
+            white-space: nowrap;
+        }
+
+        .footer {
+            margin-top: 15px; 
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+            font-size: 11px; /* Smaller footer */
+            color: #777;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <img src="pdhub-logo.png" alt="PDHub Logo" class="logo">
+        
+        <div class="hud">
+            <h1>🎅 Santa's Helper</h1>
+            <div style="text-align: right; min-width: 100px;">
+                <div class="status-panel">Time: <span id="clock">60 min</span></div>
+                <div class="progress-container">
+                    <div class="progress-bar" id="time-bar"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="story-box" id="story-text">
+            </div>
+
+        <div class="choices-container" id="choices-area">
+            </div>
+
+        <div class="footer">
+            🎄🎅 Created by Panagiotis Domvros, English and Drama Teacher, All Rights Reserved 🎅🎄
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        //  A2 GAME CONFIGURATION
+        // ==========================================
+        let minutesRemaining = 60; 
+
+        const story = {
+            // --- START ---
+            "start": {
+                text: "Hello, Elf! It is Christmas Eve. Santa is ready to go, but <strong>Rudolph looks sick.</strong> His nose is not red. It is blue! He is very cold. What do you do?",
+                choices: [
+                    { text: "Give Rudolph some <strong>hot tea</strong>.", cost: 15, next: "tea" },
+                    { text: "Say <strong>\"Let's go! No time to stop!\"</strong>", cost: 0, next: "rush" }
+                ]
+            },
+            
+            // --- PATH A: TEA (Slow but Good) ---
+            "tea": {
+                text: "Rudolph drinks the hot tea. <span class='safe'>He feels happy!</span> His nose turns red again. <br>But now, you are late. You must fly very fast!",
+                choices: [{ text: "Fly to London!", cost: 5, next: "london" }]
+            },
+
+            // --- PATH B: RUSH (Fast but Bad) ---
+            "rush": {
+                text: "Rudolph is sad and cold. He flies very slowly. <br>Because he is slow, you lose 10 minutes flying to London.",
+                choices: [{ text: "Arrive in London.", cost: 10, next: "london" }]
+            },
+
+            // --- STAGE 2: LONDON ---
+            "london": {
+                text: "You are in London. Santa lands on a roof. <br>Oh no! The chimney is blocked! Santa cannot go down. He is too fat.",
+                choices: [
+                    { text: "Use <strong>Magic Dust</strong> to shrink Santa.", cost: 5, next: "magic" },
+                    { text: "Find a <strong>big window</strong>.", cost: 20, next: "window" },
+                    { text: "Push Santa <strong>very hard</strong>!", cost: 10, next: "push" }
+                ]
+            },
+            "magic": {
+                text: "You use the Magic Dust. Poof! Santa is small like a mouse. He runs down the chimney easily. <span class='safe'>Good job!</span>",
+                choices: [{ text: "Go to New York.", cost: 5, next: "new_york" }]
+            },
+            "window": {
+                text: "You look for a window. It takes a long time. Finally, you find one open window.",
+                choices: [{ text: "Go to New York.", cost: 5, next: "new_york" }]
+            },
+            "push": {
+                text: "You push Santa. He gets stuck! <span class='danger'>\"Ouch!\"</span> says Santa. <br>It takes 10 minutes to pull him out.",
+                choices: [{ text: "Go to New York.", cost: 10, next: "new_york" }]
+            },
+
+            // --- STAGE 3: NEW YORK ---
+            "new_york": {
+                text: "You are in New York. It is the last house. <br>But... the bag is empty! There are <strong>no toys left</strong> for the little boy.",
+                choices: [
+                    { text: "Quickly <strong>make a new toy</strong> from wood.", cost: 15, next: "make_toy" },
+                    { text: "Give the boy <strong>Santa's hat</strong>.", cost: 5, next: "give_hat" }
+                ]
+            },
+            "make_toy": {
+                text: "You are an Elf, so you make toys very fast. You make a beautiful wooden car. The boy will love it!",
+                choices: [{ text: "Go home.", cost: 0, next: "check_time" }]
+            },
+            "give_hat": {
+                text: "Santa gives his red hat to the boy. It is a nice present, but Santa's head is now cold!",
+                choices: [{ text: "Go home.", cost: 0, next: "check_time" }]
+            },
+
+            // --- ENDINGS ---
+            "check_time": { text: "Checking the time...", choices: [] },
+
+            "game_over": {
+                text: "<span class='danger'>OH NO!</span><br>The sun is coming up! The children are waking up. <br>You did not finish in time. Santa is sad.",
+                choices: [{ text: "Try Again ↺", cost: -999, next: "start" }]
+            },
+            "win": {
+                text: "<span class='safe'>MERRY CHRISTMAS!</span><br>You finished everything! All the children are happy. <br>Santa says: \"Good job, Elf!\"",
+                choices: [{ text: "Play Again ↺", cost: -999, next: "start" }]
+            }
+        };
+
+        // ==========================================
+        //  LOGIC HANDLER
+        // ==========================================
+        function renderScene(sceneId) {
+            // Check Game Over / Win conditions
+            if (sceneId === "check_time") {
+                if (minutesRemaining < 0) {
+                    renderScene("game_over");
+                } else {
+                    renderScene("win");
+                }
+                return;
+            }
+
+            const scene = story[sceneId];
+            const storyText = document.getElementById('story-text');
+            const choicesArea = document.getElementById('choices-area');
+            
+            // Fade effect
+            storyText.style.opacity = 0;
+            setTimeout(() => {
+                storyText.innerHTML = scene.text;
+                storyText.style.opacity = 1;
+            }, 200);
+
+            choicesArea.innerHTML = ''; 
+            
+            scene.choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                
+                let costText = "";
+                if(choice.cost > 0) costText = `<span class='time-cost'>-${choice.cost} min</span>`;
+                
+                btn.innerHTML = `<span>${choice.text}</span> ${costText}`;
+                
+                btn.onclick = () => {
+                    if (choice.cost === -999) {
+                        resetGame();
+                    } else {
+                        minutesRemaining -= choice.cost;
+                        updateClock();
+                        
+                        if (minutesRemaining < 0 && sceneId !== "game_over" && choice.cost !== -999) {
+                             renderScene("game_over");
+                        } else {
+                             renderScene(choice.next);
+                        }
+                    }
+                };
+                choicesArea.appendChild(btn);
+            });
+        }
+
+        function updateClock() {
+            const clock = document.getElementById('clock');
+            const bar = document.getElementById('time-bar');
+            
+            if (minutesRemaining < 0) {
+                clock.innerText = "0 min (LATE!)";
+                clock.style.color = "#c0392b";
+            } else {
+                clock.innerText = minutesRemaining + " min";
+                clock.style.color = "#d35400";
+            }
+
+            let percentage = (minutesRemaining / 60) * 100;
+            if (percentage < 0) percentage = 0;
+            bar.style.width = percentage + "%";
+            
+            if (percentage < 20) bar.style.backgroundColor = "#c0392b"; 
+            else if (percentage < 50) bar.style.backgroundColor = "#f39c12"; 
+            else bar.style.backgroundColor = "#27ae60"; 
+        }
+
+        function resetGame() {
+            minutesRemaining = 60;
+            updateClock();
+            renderScene("start");
+        }
+
+        updateClock();
+        renderScene("start");
+    </script>
+</body>
+</html>
